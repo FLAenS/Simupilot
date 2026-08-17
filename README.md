@@ -17,23 +17,25 @@ plugged in later.
 - Safety-gated tool: `update_system_matrix_safely(P, I, D)`
 - JSON-prompting-style agent core
 - CLI optimization loop
+- Self-contained HTML optimization report
 - Unit tests for simulator, safety checks, and end-to-end optimization
 
 ## Project Layout
 
 ```text
 .
-├── src/simupilot/
-│   ├── agent.py        # Agent reasoning and PID tuning policy
-│   ├── cli.py          # Command-line entry point
-│   ├── config.py       # Simulation constants
-│   ├── models.py       # Typed dataclasses
-│   ├── optimizer.py    # Closed-loop orchestration
-│   ├── simulator.py    # Plant and PID simulation
-│   └── tools.py        # Safety-gated agent tools
-├── tests/
-├── pyproject.toml
-└── simupilot_mvp.py    # Backward-compatible script entry point
++-- src/simupilot/
+|   +-- agent.py        # Agent reasoning and PID tuning policy
+|   +-- cli.py          # Command-line entry point
+|   +-- config.py       # Simulation constants
+|   +-- models.py       # Typed dataclasses
+|   +-- optimizer.py    # Closed-loop orchestration
+|   +-- reporting.py    # HTML report rendering
+|   +-- simulator.py    # Plant and PID simulation
+|   +-- tools.py        # Safety-gated agent tools
++-- tests/
++-- pyproject.toml
++-- simupilot_mvp.py    # Backward-compatible script entry point
 ```
 
 ## Quick Start
@@ -64,7 +66,12 @@ simupilot
 simupilot --iterations 5
 simupilot --p 28 --i 8 --d 0.2
 simupilot --json
+simupilot --report
+simupilot --report --report-path reports/run_001.html
 ```
+
+The report is a self-contained HTML file with final telemetry, PID evolution,
+agent reasoning, and SVG waveform plots for each iteration.
 
 ## Safety Model
 
