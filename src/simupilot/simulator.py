@@ -8,33 +8,10 @@ from typing import Any
 
 from simupilot.config import DT, SETPOINT, SIMULATION_STEPS
 from simupilot.models import PIDGains, SimulationResult
+from simupilot.plants import MassSpringDamperPlant, Plant, create_plant
 
 
-class SecondOrderPlant:
-    """
-    Mass-spring-damper plant:
-
-        m*x'' + c*x' + k*x = u
-
-    State:
-        x: position / output
-        v: velocity
-    """
-
-    def __init__(self, mass: float = 1.0, damping: float = 0.22, stiffness: float = 1.0):
-        self.mass = mass
-        self.damping = damping
-        self.stiffness = stiffness
-        self.x = 0.0
-        self.v = 0.0
-
-    def step(self, control_input: float, dt: float) -> float:
-        acceleration = (
-            control_input - self.damping * self.v - self.stiffness * self.x
-        ) / self.mass
-        self.v += acceleration * dt
-        self.x += self.v * dt
-        return self.x
+SecondOrderPlant = MassSpringDamperPlant
 
 
 class PIDController:
@@ -64,7 +41,12 @@ def clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
-def run_simulation(P: float, I: float, D: float) -> dict[str, Any]:
+def run_simulation(
+    P: float,
+    I: float,
+    D: float,
+    plant_name: str = MassSpringDamperPlant.name,
+) -> dict[str, Any]:
     """
     Run a 100-step closed-loop simulation and return JSON-friendly telemetry.
 
@@ -72,18 +54,22 @@ def run_simulation(P: float, I: float, D: float) -> dict[str, Any]:
     first timestamp where output reaches 90% of the setpoint.
     """
 
-    result = simulate(PIDGains(float(P), float(I), float(D)))
+    result = simulate(PIDGains(float(P), float(I), float(D)), plant_name=plant_name)
     return asdict(result)
 
 
-def simulate(gains: PIDGains) -> SimulationResult:
-    plant = SecondOrderPlant()
+def simulate(
+    gains: PIDGains,
+    plant_name: str = MassSpringDamperPlant.name,
+    plant: Plant | None = None,
+) -> SimulationResult:
+    plant = plant or create_plant(plant_name)
     controller = PIDController(gains)
     waveform: list[float] = []
 
     stable = True
     for _ in range(SIMULATION_STEPS):
-        control = controller.update(SETPOINT, plant.x, DT)
+        control = controller.update(SETPOINT, plant.output, DT)
         y = plant.step(control, DT)
         waveform.append(round(y, 5))
 
@@ -95,6 +81,7 @@ def simulate(gains: PIDGains) -> SimulationResult:
     overshoot = max(0.0, (max_output - SETPOINT) / SETPOINT * 100.0)
 
     return SimulationResult(
+        plant=plant.name,
         waveform=waveform,
         overshoot_percent=round(overshoot, 3),
         rising_time=calculate_rising_time(waveform),

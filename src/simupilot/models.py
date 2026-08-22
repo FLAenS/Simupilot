@@ -23,6 +23,7 @@ class PIDGains:
 class SimulationResult:
     """Closed-loop simulation telemetry."""
 
+    plant: str
     waveform: list[float]
     overshoot_percent: float
     rising_time: float | None

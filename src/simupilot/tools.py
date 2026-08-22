@@ -11,7 +11,12 @@ SAFE_GAIN_BOUNDS = {"P": 80.0, "I": 25.0, "D": 25.0}
 MAX_SAFE_OUTPUT_MAGNITUDE = 20.0
 
 
-def update_system_matrix_safely(P: float, I: float, D: float) -> ToolResult:
+def update_system_matrix_safely(
+    P: float,
+    I: float,
+    D: float,
+    plant_name: str = "mass_spring_damper",
+) -> ToolResult:
     """
     Validate proposed controller gains before applying them.
 
@@ -40,7 +45,7 @@ def update_system_matrix_safely(P: float, I: float, D: float) -> ToolResult:
                 f"Rejected: {name}={values[name]:.3f} exceeds safe bound {upper_bound}.",
             )
 
-    quick_probe = run_simulation(gains.p, gains.i, gains.d)
+    quick_probe = run_simulation(gains.p, gains.i, gains.d, plant_name=plant_name)
     if (
         not quick_probe["stable"]
         or max(abs(y) for y in quick_probe["waveform"]) > MAX_SAFE_OUTPUT_MAGNITUDE

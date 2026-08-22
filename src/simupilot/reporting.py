@@ -25,12 +25,15 @@ def write_html_report(result: dict[str, Any], output_path: str | Path) -> Path:
 def render_html_report(result: dict[str, Any]) -> str:
     history = result["history"]
     final_telemetry = result["final_telemetry"]
+    final_performance = result.get("final_performance")
     final_gains = result["final_gains"]
+    plant = result.get("plant", final_telemetry.get("plant", "unknown"))
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     rows = "\n".join(_render_iteration_row(item) for item in history)
     cards = "\n".join(_render_iteration_card(item) for item in history)
     final_chart = render_waveform_svg(final_telemetry["waveform"], title="Final waveform")
+    score_metric = _metric("Score", f"{final_performance['score']:.4f}") if final_performance else ""
 
     return f"""<!doctype html>
 <html lang="en">
@@ -141,7 +144,7 @@ def render_html_report(result: dict[str, Any]) -> str:
 <body>
   <header>
     <h1>SimuPilot Optimization Report</h1>
-    <p class="meta">Generated at {escape(generated_at)}. Goal: overshoot below 5% with short rising time.</p>
+    <p class="meta">Generated at {escape(generated_at)}. Plant: {escape(plant)}. Goal: overshoot below 5% with short rising time.</p>
   </header>
   <main>
     <div class="grid">
@@ -149,6 +152,7 @@ def render_html_report(result: dict[str, Any]) -> str:
       {_metric("Rising Time", _format_optional(final_telemetry["rising_time"], "s"))}
       {_metric("Final Value", f"{final_telemetry['final_value']:.5f}")}
       {_metric("Final PID", _format_gains(final_gains))}
+      {score_metric}
     </div>
 
     <section>
@@ -169,6 +173,7 @@ def render_html_report(result: dict[str, Any]) -> str:
               <th>Overshoot</th>
               <th>Rising Time</th>
               <th>Final</th>
+              <th>Score</th>
               <th>Tool</th>
             </tr>
           </thead>
@@ -247,6 +252,7 @@ def render_waveform_svg(waveform: list[float], title: str, width: int = 760, hei
 def _render_iteration_row(item: dict[str, Any]) -> str:
     gains = item["gains"]
     telemetry = item["telemetry"]
+    performance = item.get("performance")
     tool_result = item["tool_result"]
     status_class = "status-ok" if tool_result["ok"] else "status-warn"
     status = "accepted" if tool_result["ok"] else "rejected"
@@ -259,6 +265,7 @@ def _render_iteration_row(item: dict[str, Any]) -> str:
   <td>{telemetry['overshoot_percent']:.3f}%</td>
   <td>{_format_optional(telemetry['rising_time'], 's')}</td>
   <td>{telemetry['final_value']:.5f}</td>
+  <td>{performance['score']:.4f}</td>
   <td><span class="{status_class}">{status}</span></td>
 </tr>
 """

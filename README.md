@@ -18,6 +18,9 @@ plugged in later.
 - JSON-prompting-style agent core
 - CLI optimization loop
 - Self-contained HTML optimization report
+- Extensible plant abstraction with multiple built-in plant models
+- Performance score for comparing tuning quality
+- Benchmark command for plant-level comparisons
 - Unit tests for simulator, safety checks, and end-to-end optimization
 
 ## Project Layout
@@ -28,8 +31,11 @@ plugged in later.
 |   +-- agent.py        # Agent reasoning and PID tuning policy
 |   +-- cli.py          # Command-line entry point
 |   +-- config.py       # Simulation constants
+|   +-- benchmark.py    # Benchmark orchestration
+|   +-- metrics.py      # Performance scoring
 |   +-- models.py       # Typed dataclasses
 |   +-- optimizer.py    # Closed-loop orchestration
+|   +-- plants.py       # Plant abstractions and built-ins
 |   +-- reporting.py    # HTML report rendering
 |   +-- simulator.py    # Plant and PID simulation
 |   +-- tools.py        # Safety-gated agent tools
@@ -68,10 +74,38 @@ simupilot --p 28 --i 8 --d 0.2
 simupilot --json
 simupilot --report
 simupilot --report --report-path reports/run_001.html
+simupilot --plant thermal --report
+simupilot benchmark --plants all
+simupilot benchmark --plants mass_spring_damper thermal --json
 ```
 
 The report is a self-contained HTML file with final telemetry, PID evolution,
 agent reasoning, and SVG waveform plots for each iteration.
+
+## Built-in Plants
+
+SimuPilot currently includes:
+
+- `mass_spring_damper`: second-order mechanical system
+- `thermal`: first-order heater model
+- `dc_motor`: lightweight motor speed model with electrical and mechanical lag
+
+The simulator depends on the `Plant` protocol in `plants.py`, so new controlled
+systems can be added without changing the optimization loop.
+
+## Performance Score
+
+Each optimization run includes a scalar score where lower is better. The score
+combines:
+
+- overshoot penalty
+- rising-time penalty
+- steady-state error penalty
+- instability penalty
+- tail oscillation penalty
+
+This makes it possible to compare plants, tuning strategies, and future agent
+implementations with a consistent objective.
 
 ## Safety Model
 
